@@ -19,13 +19,16 @@ public static class AssemblyPipeline
 
         if (!File.Exists(topStlIn)) throw new FileNotFoundException("Top STL not found", topStlIn);
         if (!File.Exists(bottomStlIn)) throw new FileNotFoundException("Bottom STL not found", bottomStlIn);
-        if (!File.Exists(shapeDxfIn)) throw new FileNotFoundException("DXF not found", shapeDxfIn);
+        if (!File.Exists(shapeDxfIn)) throw new FileNotFoundException("Shape DXF/DCM not found", shapeDxfIn);
 
         var top = StlIo.ReadBinaryOrAscii(topStlIn);
         var bottom = StlIo.ReadBinaryOrAscii(bottomStlIn);
 
+        string shapeExt = Path.GetExtension(shapeDxfIn).ToLowerInvariant();
+        log?.Invoke($"Shape file type: {shapeExt}");
         // Read profile loop (already flattened polyline)
-        var profile = DxfProfileReader.ReadSingleClosedProfile(shapeDxfIn);
+        var profile = ShapeProfileReader.ReadSingleClosedProfile(shapeDxfIn);
+        log?.Invoke($"Shape profile loaded with {profile.OuterLoop.Count} points.");
 
         // Align centers unless pre-aligned
         if (!options.AssumePreAligned)
@@ -49,27 +52,6 @@ public static class AssemblyPipeline
 
         log.Invoke($"DXF pts: {profile.OuterLoop.Count}, area: {FitChecksArea(profile.OuterLoop)}");
 
-        // --- Fit warning: DXF shape must fit within both model XY bounds ---
-        var shapeXY = FitChecks.BoundsXY(profile.OuterLoop);
-        log?.Invoke($"DXF XY bounds: {shapeXY}");
-        var topXY = FitChecks.ModelBoundsXY(top);
-        log?.Invoke($"Top XY bounds: {FitChecks.ModelBoundsXY(top)}");
-        var bottomXY = FitChecks.ModelBoundsXY(bottom);
-        log?.Invoke($"Bottom XY bounds: {FitChecks.ModelBoundsXY(bottom)}");
-
-        // optional: let it “touch” edges by using margin=0.
-        // If you want a tiny safety cushion, set margin to options.ClearanceMm or 0.1.
-        double margin = 0.0;
-
-        string warnTop = FitChecks.MakeWarnIfNotContained("TOP model", topXY, shapeXY, margin);
-        string warnBottom = FitChecks.MakeWarnIfNotContained("BOTTOM model", bottomXY, shapeXY, margin);
-        string warnings = (warnTop + "\n" + warnBottom).Trim();
-        if (!string.IsNullOrWhiteSpace(warnings))
-        {
-            log?.Invoke("WARNING: DXF shape exceeds model XY bounds.");
-            log?.Invoke(warnings.Replace("\n", Environment.NewLine));
-        }
-
         // Sleeve always extends upward (+Z) from the top surface of the bottom model.
         // Use local top surface Z under the profile, not the global max (lip can be higher)
         var p = profile.EstimatedCenter; // Vector2 in your Profile2D type
@@ -91,14 +73,36 @@ public static class AssemblyPipeline
         }
 
         // Build sleeve loops:
-        // Outer = DXF shape as-is
-        // Inner = offset inward by wall thickness
+        // Inner = DXF shape as-is
+        // Outer = offset outward by wall thickness
         var outerLoop = profile.OuterLoop;
         var innerLoop = ProfileOffset.OffsetClosedLoop(outerLoop, -options.SleeveWallMm);
 
         // Top hole loop:
-        // Make hole a tiny bit bigger so sleeve OD fits into top
-        var topHoleLoop = ProfileOffset.OffsetClosedLoop(outerLoop, +options.ClearanceMm);
+        var topHoleLoop = innerLoop;
+
+        // --- Fit warning: DXF shape must fit within both model XY bounds ---
+        var topXY = FitChecks.ModelBoundsXY(top);
+        log?.Invoke($"Top XY bounds: {topXY}");
+        var topHoleXY = FitChecks.BoundsXY(topHoleLoop);
+        log?.Invoke($"TopHole XY bounds: {topHoleXY}");
+        var bottomXY = FitChecks.ModelBoundsXY(bottom);
+        log?.Invoke($"Bottom XY bounds: {bottomXY}");
+        var botSleeveXY = FitChecks.BoundsXY(outerLoop);
+        log?.Invoke($"Bottom Sleeve XY bounds: {botSleeveXY}");
+
+        // optional: let it “touch” edges by using margin=0.
+        // If you want a tiny safety cushion, set margin to 0.1 or something similar.
+        double margin = 0.0;
+
+        string warnTop = FitChecks.MakeWarnIfNotContained("TOP model", topXY, topHoleXY, margin);
+        string warnBottom = FitChecks.MakeWarnIfNotContained("BOTTOM model", bottomXY, botSleeveXY, margin);
+        string warnings = (warnTop + "\n" + warnBottom).Trim();
+        if (!string.IsNullOrWhiteSpace(warnings))
+        {
+            log?.Invoke("WARNING: DXF shape exceeds model XY bounds.");
+            log?.Invoke(warnings.Replace("\n", Environment.NewLine));
+        }
 
         // --- Top: subtract through-hole ---
         double topCutZ0 = top.Bounds.MinZ - options.ZMargin;

@@ -53,8 +53,8 @@ namespace Becker3dModelEdit
         {
             var dlg = new OpenFileDialog
             {
-                Title = "Select input DXF",
-                Filter = "DXF files (*.dxf)|*.dxf|All files (*.*)|*.*",
+                Title = "Select shape file (DXF or DCM)",
+                Filter = "Shape files (*.dxf;*.dcm)|*.dxf;*.dcm|DXF files (*.dxf)|*.dxf|DICOM RT Plan (*.dcm)|*.dcm|All files (*.*)|*.*",
                 CheckFileExists = true
             };
 
@@ -141,11 +141,21 @@ namespace Becker3dModelEdit
                     DownDirection = (DownCombo.SelectedIndex == 1) ? DownAxisSign.MinusZ : DownAxisSign.PlusZ,
                     UserOffsetXY = new Vector2(ParseDouble(OffsetXText.Text), ParseDouble(OffsetYText.Text)),
 
-                    // New defaults (tweak later in UI if desired)
-                    ClearanceMm = 0.20,
-                    SleeveWallMm = 1.0,
-                    SleeveHeightMm = 18.0
+                    SleeveWallMm = ParseDouble(SleeveWallText.Text),
+                    SleeveHeightMm = ParseDouble(SleeveHeightText.Text)
                 };
+
+                if (opts.SleeveWallMm <= 0)
+                {
+                    MessageBox.Show("Sleeve wall thickness must be greater than 0.", "Invalid Sleeve Wall");
+                    return;
+                }
+
+                if (opts.SleeveHeightMm <= 0)
+                {
+                    MessageBox.Show("Sleeve height must be greater than 0.", "Invalid Sleeve Height");
+                    return;
+                }
 
                 RunButton.IsEnabled = false;
 
@@ -153,6 +163,11 @@ namespace Becker3dModelEdit
                 AppendLog($"  TOP STL:    {topStlPath}");
                 AppendLog($"  BOTTOM STL: {bottomStlPath}");
                 AppendLog($"  DXF:        {dxfPath}");
+                AppendLog($"  Prealigned: {opts.AssumePreAligned}");
+                AppendLog($"  DownDir+Z:  {opts.DownDirection}");
+                AppendLog($"  UserOffXY:  {opts.UserOffsetXY.ToString()}");
+                AppendLog($"  Slv wall:   {opts.SleeveWallMm:0.###} mm");
+                AppendLog($"  Slv height: {opts.SleeveHeightMm:0.###} mm");
                 AppendLog($"  TOP OUT:    {topOutPath}");
                 AppendLog($"  BOTTOM OUT: {bottomOutPath}");
 

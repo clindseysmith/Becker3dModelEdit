@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Becker 3D Model Edit"
-        Height="460"
-        Width="720">
+        Height="500"
+        Width="760">
 
     <Grid Margin="12">
 
@@ -84,7 +84,7 @@
 
             <TextBlock Grid.Column="0"
                        VerticalAlignment="Center"
-                       Text="Shape DXF:"/>
+                       Text="Shape File (DXF/DCM):"/>
 
             <TextBox Grid.Column="1"
                      x:Name="DxfPathText"
@@ -108,6 +108,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <Grid.ColumnDefinitions>
@@ -115,6 +116,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
+                <!-- Row 0 -->
                 <CheckBox Grid.Row="0"
                           Grid.Column="0"
                           x:Name="PreAlignedCheck"
@@ -136,10 +138,12 @@
                     </ComboBox>
                 </StackPanel>
 
+                <!-- Row 1 -->
                 <StackPanel Grid.Row="1"
                             Grid.ColumnSpan="2"
                             Orientation="Horizontal"
-                            VerticalAlignment="Center">
+                            VerticalAlignment="Center"
+                            Margin="0,0,0,8">
 
                     <TextBlock VerticalAlignment="Center"
                                Text="Offset X:"/>
@@ -154,13 +158,39 @@
 
                     <TextBox x:Name="OffsetYText"
                              Width="80"
-                             Margin="6,0,0,0"
+                             Margin="6,0,14,0"
                              Text="0"/>
 
                     <TextBlock VerticalAlignment="Center"
-                               Margin="14,0,0,0"
                                Foreground="#666"
                                Text="(applied after centering; units follow your DXF/STL)"/>
+                </StackPanel>
+
+                <!-- Row 2 -->
+                <StackPanel Grid.Row="2"
+                            Grid.ColumnSpan="2"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+
+                    <TextBlock VerticalAlignment="Center"
+                               Text="Sleeve wall (mm):"/>
+
+                    <TextBox x:Name="SleeveWallText"
+                             Width="80"
+                             Margin="6,0,14,0"
+                             Text="1.0"/>
+
+                    <TextBlock VerticalAlignment="Center"
+                               Text="Sleeve height (mm):"/>
+
+                    <TextBox x:Name="SleeveHeightText"
+                             Width="80"
+                             Margin="6,0,14,0"
+                             Text="18.0"/>
+
+                    <TextBlock VerticalAlignment="Center"
+                               Foreground="#666"
+                               Text="(controls bottom sleeve dimensions)"/>
                 </StackPanel>
             </Grid>
         </Border>

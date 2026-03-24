@@ -36,6 +36,7 @@ public static class FitChecks
         return new Rect2(minX, minY, maxX, maxY);
     }
 
+
     public static bool ContainsRect(Rect2 container, Rect2 inner, double margin = 0)
     {
         // margin > 0 makes the container effectively smaller by margin on each side
